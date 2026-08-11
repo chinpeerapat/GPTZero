@@ -1,4 +1,7 @@
-fastapi==0.89.1
-gradio==3.16.2
-transformers==4.26.0
-uvicorn==0.20.0
+fastapi>=0.110,<0.116
+gradio>=3.50,<4
+transformers>=4.40,<5
+uvicorn>=0.27
+torch
+python-multipart
+pydantic<2
