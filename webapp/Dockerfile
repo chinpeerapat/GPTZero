@@ -1,16 +1,23 @@
-FROM pytorch/pytorch:1.10.0-cuda11.3-cudnn8-runtime
-RUN apt-get update && apt-get install -y redis
+# Hugging Face Spaces / Docker still prefer the root Dockerfile.
+# Kept for backward compatibility when building from webapp/.
+FROM python:3.11-slim-bookworm
 
-ENV TZ=Etc
-RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PORT=7860 \
+    DEVICE=cpu
 
-COPY requirements.txt /GPTZero/requirements.txt
-WORKDIR /GPTZero
-RUN pip install -r requirements.txt
+WORKDIR /app
+COPY requirements.txt /app/requirements.txt
+RUN pip install --upgrade pip && \
+    pip install --index-url https://download.pytorch.org/whl/cpu torch && \
+    pip install -r /app/requirements.txt
 
-# Instead of copying the code the source code should be mounted
-COPY . /GPTZero
+COPY . /app/webapp
+# Expect model.py mounted/copied at /app when used; for standalone webapp builds
+# the shim imports parent model if present.
+WORKDIR /app/webapp
+ENV PYTHONPATH=/app
 
-EXPOSE 80
-# ENV port=8084
-ENTRYPOINT ["python3", "main.py"]
+EXPOSE 7860
+CMD uvicorn main:app --host 0.0.0.0 --port ${PORT}
